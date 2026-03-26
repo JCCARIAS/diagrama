@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Plantilla de Caso de Uso | Kendall & Kendall</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #f0f2f5;
+            font-family: 'Inter', sans-serif;
+            padding: 2rem;
+            color: #1e293b;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 1.5rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #0f2b3d, #1e4a76);
+            color: white;
+            padding: 1.8rem 2rem;
+        }
+
+        .header h1 {
+            font-size: 1.8rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .header p {
+            margin-top: 0.5rem;
+            opacity: 0.9;
+            font-size: 0.9rem;
+        }
+
+        .form {
+            padding: 2rem;
+        }
+
+        .form-row {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+            color: #0f2b3d;
+            font-size: 0.9rem;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 0.7rem 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.75rem;
+            font-family: inherit;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            background: #ffffff;
+        }
+
+        ::placeholder {
+            color: #9ca3af;
+            opacity: 1;
+            font-weight: 400;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #1e4a76;
+            box-shadow: 0 0 0 3px rgba(30, 74, 118, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: flex-end;
+        }
+
+        .btn {
+            padding: 0.7rem 1.5rem;
+            border-radius: 2rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            font-family: inherit;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #1e4a76;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #0f3b5c;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+        }
+
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+
+        .footer {
+            background: #f8fafc;
+            padding: 1.2rem 2rem;
+            border-top: 1px solid #e2e8f0;
+            font-size: 0.8rem;
+            color: #475569;
+            text-align: center;
+        }
+
+        .pdf-temp {
+            position: absolute;
+            left: -9999px;
+            top: -9999px;
+            width: 1000px;
+            background: white;
+            padding: 2rem;
+            font-family: 'Inter', sans-serif;
+            z-index: -1;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>
+            <span>📄</span> Plantilla de Caso de Uso
+        </h1>
+        <p>Basado en Kendall & Kendall, <em>Análisis y Diseño de Sistemas</em> (2011) · Documentación de escenarios</p>
+    </div>
+
+    <div class="form">
+        <div class="grid-2">
+            <div class="form-row">
+                <label>Identificador</label>
+                <input type="text" id="ucId" placeholder="Ej: CU-001">
+            </div>
+            <div class="form-row">
+                <label>Nombre del Caso de Uso</label>
+                <input type="text" id="ucName" placeholder="Ej: Registrarse para la conferencia">
+            </div>
+        </div>
+
+        <div class="grid-2">
+            <div class="form-row">
+                <label>Actor(es) principal(es)</label>
+                <input type="text" id="actor" placeholder="Ej: Participante">
+            </div>
+            <div class="form-row">
+                <label>Nivel (según Cockburn)</label>
+                <select id="level">
+                    <option value="" disabled selected>Seleccione un nivel</option>
+                    <option value="Blanco">Blanco (resumen)</option>
+                    <option value="Cometa">Cometa (meta)</option>
+                    <option value="Azul">Azul (usuario)</option>
+                    <option value="Índigo">Índigo (subfunción)</option>
+                    <option value="Negro">Negro (detalle técnico)</option>
+                </select>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <label>Descripción / Objetivo</label>
+            <textarea id="description" rows="2" placeholder="Descripción del propósito principal del caso de uso"></textarea>
+        </div>
+
+        <div class="form-row">
+            <label>Precondiciones</label>
+            <textarea id="preconditions" rows="2" placeholder="Estado requerido antes de iniciar el caso de uso"></textarea>
+        </div>
+
+        <div class="form-row">
+            <label>Flujo Principal (Curso Normal)</label>
+            <textarea id="mainFlow" rows="4" placeholder="Pasos numerados del escenario principal"></textarea>
+        </div>
+
+        <div class="form-row">
+            <label>Flujos Alternos (Excepciones)</label>
+            <textarea id="altFlows" rows="3" placeholder="Variaciones, errores o caminos alternativos"></textarea>
+        </div>
+
+        <div class="form-row">
+            <label>Postcondiciones</label>
+            <textarea id="postconditions" rows="2" placeholder="Estado final del sistema después de ejecutar el caso de uso"></textarea>
+        </div>
+
+        <div class="actions">
+            <button class="btn btn-secondary" onclick="resetForm()">Restablecer</button>
+            <button class="btn btn-primary" id="generatePdfBtn">📄 Generar Documento PDF</button>
+        </div>
+    </div>
+
+    <div class="footer">
+        <span>Referencia: Kendall, K. E., & Kendall, J. E. (2011). <em>Análisis y diseño de sistemas</em> (8.ª ed.). Pearson Educación de México.</span>
+    </div>
+</div>
+
+<div id="pdfContent" class="pdf-temp"></div>
+
+<script>
+    function resetForm() {
+        document.getElementById('ucId').value = '';
+        document.getElementById('ucName').value = '';
+        document.getElementById('actor').value = '';
+        document.getElementById('level').value = '';
+        document.getElementById('description').value = '';
+        document.getElementById('preconditions').value = '';
+        document.getElementById('mainFlow').value = '';
+        document.getElementById('altFlows').value = '';
+        document.getElementById('postconditions').value = '';
+    }
+
+    function buildPdfHtml() {
+        const ucId = document.getElementById('ucId').value.trim() || 'No especificado';
+        const ucName = document.getElementById('ucName').value.trim() || 'No especificado';
+        const actor = document.getElementById('actor').value.trim() || 'No especificado';
+        const level = document.getElementById('level').value || 'No especificado';
+        const description = document.getElementById('description').value.trim() || 'No especificado';
+        const preconditions = document.getElementById('preconditions').value.trim() || 'No especificado';
+        const mainFlow = document.getElementById('mainFlow').value.trim() || 'No especificado';
+        const altFlows = document.getElementById('altFlows').value.trim() || 'No especificado';
+        const postconditions = document.getElementById('postconditions').value.trim() || 'No especificado';
+
+        const formatText = (text) => text.replace(/\n/g, '<br>');
+
+        return `
+            <!DOCTYPE html>
+            <html>
+            <head>
+                <meta charset="UTF-8">
+                <title>Caso de Uso - ${ucId}</title>
+                <style>
+                    body {
+                        font-family: 'Inter', sans-serif;
+                        margin: 2rem;
+                        color: #1e293b;
+                        line-height: 1.5;
+                    }
+                    h1 {
+                        font-size: 1.8rem;
+                        color: #0f2b3d;
+                        border-bottom: 2px solid #1e4a76;
+                        padding-bottom: 0.5rem;
+                    }
+                    .field {
+                        margin-bottom: 1rem;
+                    }
+                    .field-label {
+                        font-weight: 600;
+                        font-size: 0.85rem;
+                        color: #334155;
+                        text-transform: uppercase;
+                        margin-bottom: 0.2rem;
+                    }
+                    .field-value {
+                        background: #f8fafc;
+                        padding: 0.5rem;
+                        border-radius: 0.5rem;
+                        white-space: pre-wrap;
+                    }
+                    hr {
+                        margin: 1rem 0;
+                        border-color: #e2e8f0;
+                    }
+                    .footer {
+                        font-size: 0.7rem;
+                        color: #64748b;
+                        text-align: center;
+                        margin-top: 2rem;
+                    }
+                </style>
+            </head>
+            <body>
+                <h1>Especificación de Caso de Uso</h1>
+                <div class="field">
+                    <div class="field-label">Identificador</div>
+                    <div class="field-value">${ucId}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Nombre del caso de uso</div>
+                    <div class="field-value">${ucName}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Actor(es) principal(es)</div>
+                    <div class="field-value">${actor}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Nivel</div>
+                    <div class="field-value">${level}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Descripción / Objetivo</div>
+                    <div class="field-value">${formatText(description)}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Precondiciones</div>
+                    <div class="field-value">${formatText(preconditions)}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Flujo Principal</div>
+                    <div class="field-value">${formatText(mainFlow)}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Flujos Alternos</div>
+                    <div class="field-value">${formatText(altFlows)}</div>
+                </div>
+                <div class="field">
+                    <div class="field-label">Postcondiciones</div>
+                    <div class="field-value">${formatText(postconditions)}</div>
+                </div>
+                <hr>
+                <div class="footer">
+                    Referencia: Kendall, K. E., & Kendall, J. E. (2011). Análisis y diseño de sistemas (8.ª ed.). Pearson Educación de México.
+                </div>
+            </body>
+            </html>
+        `;
+    }
+
+    async function generatePDF() {
+        const htmlContent = buildPdfHtml();
+        const tempDiv = document.createElement('div');
+        tempDiv.style.position = 'absolute';
+        tempDiv.style.left = '-9999px';
+        tempDiv.style.top = '-9999px';
+        tempDiv.innerHTML = htmlContent;
+        document.body.appendChild(tempDiv);
+
+        try {
+            const canvas = await html2canvas(tempDiv, {
+                scale: 2,
+                backgroundColor: '#ffffff',
+                logging: false,
+                useCORS: false
+            });
+            const imgData = canvas.toDataURL('image/png');
+            const { jsPDF } = window.jspdf;
+            const imgWidth = 210;
+            const pageHeight = 297;
+            const imgHeight = (canvas.height * imgWidth) / canvas.width;
+            let pdf = new jsPDF('p', 'mm', 'a4');
+            let heightLeft = imgHeight;
+            let position = 0;
+
+            pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+            heightLeft -= pageHeight;
+            while (heightLeft > 0) {
+                position = heightLeft - imgHeight;
+                pdf.addPage();
+                pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+                heightLeft -= pageHeight;
+            }
+            const fileName = document.getElementById('ucId').value.trim() || 'caso_uso';
+            pdf.save(`${fileName}.pdf`);
+        } catch (error) {
+            console.error('Error generando PDF:', error);
+            alert('Ocurrió un error al generar el PDF. Intente de nuevo.');
+        } finally {
+            document.body.removeChild(tempDiv);
+        }
+    }
+
+    document.getElementById('generatePdfBtn').addEventListener('click', generatePDF);
+</script>
+</body>
+</html>
