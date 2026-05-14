@@ -1,0 +1,21 @@
+programa clima;
+
+entero distancia;
+decimal viento;
+cadena zona;
+
+distancia = 120;
+viento = 85.5;
+zona = "NORTE";
+
+# ERROR 1: variable no declarada (semántico)
+temperatura = 30;
+
+# ERROR 2: símbolo inválido (léxico)
+distancia = 100 $;
+
+# ERROR 3: error sintáctico (falta "entonces")
+si viento > 70
+alerta("Tormenta detectada");
+
+fin;

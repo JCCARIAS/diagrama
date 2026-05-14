@@ -1,0 +1,7 @@
+MOV distancia, 120
+MOV viento, 85.5
+LOAD viento
+PUSH 70
+GT
+JMPF L1
+HALT
