@@ -1,11 +1,12 @@
 class ErrorManager:
 
     def __init__(self):
+
         self.errors = []
 
-    # =========================
-    # AGREGAR ERROR
-    # =========================
+    # =========================================
+    # ADD ERROR
+    # =========================================
     def add(self, error_type, message, line=None, column=None):
 
         self.errors.append({
@@ -15,39 +16,49 @@ class ErrorManager:
             "column": column
         })
 
-    # =========================
-    # VERIFICAR ERRORES
-    # =========================
+    # =========================================
+    # HAS ERRORS
+    # =========================================
     def has_errors(self):
+
         return len(self.errors) > 0
 
-    # =========================
-    # LIMPIAR ERRORES (IMPORTANTE GUI)
-    # =========================
+    # =========================================
+    # CLEAR
+    # =========================================
     def clear(self):
+
         self.errors = []
 
-    # =========================
-    # OBTENER ERRORES
-    # =========================
+    # =========================================
+    # GET ERRORS
+    # =========================================
     def get_errors(self):
+
         return self.errors
 
-    # =========================
-    # IMPRIMIR EN CONSOLA
-    # =========================
+    # =========================================
+    # PRINT
+    # =========================================
     def print_errors(self):
 
-        print("\nERRORES ENCONTRADOS:\n")
+        print("\nERRORES:\n")
 
         for e in self.errors:
 
+            line = e["line"]
+            column = e["column"]
+
             location = ""
 
-            if e["line"] is not None:
-                location += f" | Línea {e['line']}"
+            if line is not None:
+                location += f" Línea {line}"
 
-            if e["column"] is not None:
-                location += f" Columna {e['column']}"
+            if column is not None:
+                location += f" Columna {column}"
 
-            print(f"[{e['type']}] {e['message']}{location}")
+            print(
+                f"[{e['type']}] "
+                f"{e['message']}"
+                f"{location}"
+            )

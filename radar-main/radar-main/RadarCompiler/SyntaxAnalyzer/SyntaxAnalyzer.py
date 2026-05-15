@@ -6,160 +6,162 @@ class SyntaxAnalyzer:
         self.current = 0
         self.errorManager = errorManager
 
-
-    # =========================
-    # MAIN ANALYSIS
-    # =========================
+    # =========================================
+    # ANALYZE
+    # =========================================
     def analyze(self):
 
         while self.current < len(self.tokens):
 
             token = self.tokens[self.current]
 
+            # =====================================
+            # PROGRAMA
+            # =====================================
             if token.lexeme == "programa":
-                self.parseProgram()
 
+                self.current += 1
+
+                if not self._expect("IDENTIFICADOR"):
+                    return
+
+                if not self._expect("PUNTO_Y_COMA"):
+                    return
+
+            # =====================================
+            # DECLARACION
+            # =====================================
             elif token.tokenType == "TIPO":
-                self.parseDeclaration()
 
+                self.current += 1
+
+                if not self._expect("IDENTIFICADOR"):
+                    return
+
+                if not self._expect("PUNTO_Y_COMA"):
+                    return
+
+            # =====================================
+            # ASIGNACION
+            # =====================================
             elif token.tokenType == "IDENTIFICADOR":
+
                 self.parseAssignment()
 
+            # =====================================
+            # IF
+            # =====================================
             elif token.lexeme == "si":
+
                 self.parseIf()
+
+            # =====================================
+            # WHILE
+            # =====================================
+            elif token.lexeme == "mientras":
+
+                self.parseWhile()
+
+            # =====================================
+            # FUNCIONES
+            # =====================================
+            elif token.lexeme in ["alerta", "reporte"]:
+
+                self.parseFunction()
 
             else:
                 self.current += 1
 
         return self.errorManager.get_errors()
 
-
-    # =========================
-    # PROGRAM
-    # =========================
-    def parseProgram(self):
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Falta nombre del programa")
-            return
-
-        if self.tokens[self.current].tokenType != "IDENTIFICADOR":
-            self.errorManager.add("SINTACTICO", "Nombre de programa inválido")
-            return
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Falta ';' en programa")
-            return
-
-        if self.tokens[self.current].tokenType != "PUNTO_Y_COMA":
-            self.errorManager.add("SINTACTICO", "Se esperaba ';'")
-            return
-
-        self.current += 1
-
-
-    # =========================
-    # DECLARATION
-    # =========================
-    def parseDeclaration(self):
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Declaración incompleta")
-            return
-
-        if self.tokens[self.current].tokenType != "IDENTIFICADOR":
-            self.errorManager.add("SINTACTICO", "Se esperaba identificador")
-            return
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Falta ';'")
-            return
-
-        if self.tokens[self.current].tokenType != "PUNTO_Y_COMA":
-            self.errorManager.add("SINTACTICO", "Se esperaba ';'")
-            return
-
-        self.current += 1
-
-
-    # =========================
+    # =========================================
     # ASSIGNMENT
-    # =========================
+    # =========================================
     def parseAssignment(self):
 
-        # IDENTIFICADOR ya leído
         self.current += 1
 
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Asignación incompleta")
+        if not self._expect("OPERADOR_ASIGNACION"):
             return
 
-        if self.tokens[self.current].tokenType != "OPERADOR_ASIGNACION":
-            self.errorManager.add("SINTACTICO", "Se esperaba '='")
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].tokenType != "PUNTO_Y_COMA"
+        ):
+            self.current += 1
+
+        if not self._expect("PUNTO_Y_COMA"):
             return
 
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Expresión inválida")
-            return
-
-        # expresión (simplificada)
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "Falta ';'")
-            return
-
-        if self.tokens[self.current].tokenType != "PUNTO_Y_COMA":
-            self.errorManager.add("SINTACTICO", "Se esperaba ';'")
-            return
-
-        self.current += 1
-
-
-    # =========================
-    # IF STRUCTURE
-    # =========================
+    # =========================================
+    # IF
+    # =========================================
     def parseIf(self):
 
-        self.current += 1
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].lexeme != "fin"
+        ):
+            self.current += 1
+
+        if self.current < len(self.tokens):
+            self.current += 1
+
+    # =========================================
+    # WHILE
+    # =========================================
+    def parseWhile(self):
+
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].lexeme != "fin"
+        ):
+            self.current += 1
+
+        if self.current < len(self.tokens):
+            self.current += 1
+
+    # =========================================
+    # FUNCTION
+    # =========================================
+    def parseFunction(self):
+
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].lexeme != ";"
+        ):
+            self.current += 1
+
+        if self.current < len(self.tokens):
+            self.current += 1
+
+    # =========================================
+    # EXPECT
+    # =========================================
+    def _expect(self, tokenType):
 
         if self.current >= len(self.tokens):
-            self.errorManager.add("SINTACTICO", "IF incompleto")
-            return
 
-        # condición izquierda
-        self.current += 1
+            self.errorManager.add(
+                "SINTACTICO",
+                "Fin inesperado"
+            )
 
-        if self.current >= len(self.tokens):
-            return
+            return False
 
-        if self.tokens[self.current].tokenType != "OPERADOR_RELACIONAL":
-            self.errorManager.add("SINTACTICO", "Operador relacional esperado")
-            return
+        token = self.tokens[self.current]
 
-        self.current += 1
+        if token.tokenType != tokenType:
 
-        if self.current >= len(self.tokens):
-            return
+            self.errorManager.add(
+                "SINTACTICO",
+                f"Se esperaba {tokenType} y llegó {token.tokenType}",
+                token.line,
+                token.column
+            )
 
-        # condición derecha
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            return
-
-        if self.tokens[self.current].lexeme != "entonces":
-            self.errorManager.add("SINTACTICO", "Falta 'entonces'")
-            return
+            return False
 
         self.current += 1
+
+        return True

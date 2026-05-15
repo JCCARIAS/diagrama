@@ -1,21 +1,45 @@
 programa monitoreo_radar;
 
 entero distancia;
+entero intentos;
 decimal viento;
+decimal temperatura;
 cadena zona;
+cadena estado;
 booleano alerta_activa;
 
-distancia = 120;
-viento = 85.5;
+distancia = 150;
+intentos = 0;
+viento = 92.5;
+temperatura = 18.7;
 zona = "NORTE";
+estado = "OPERATIVO";
 alerta_activa = verdadero;
 
+reporte("INICIO DEL SISTEMA");
+
 si viento > 70 entonces
-    alerta("Tormenta detectada en " + zona);
+alerta("ALERTA DE TORMENTA EN " + zona);
+fin
+
+si temperatura < 20 entonces
+reporte("TEMPERATURA BAJA DETECTADA");
 fin
 
 mientras distancia > 0 hacer
-    distancia = distancia - 30;
+
+reporte("DISTANCIA ACTUAL");
+
+distancia = distancia - 30;
+
+intentos = intentos + 1;
+
 fin
 
-reporte("Proceso finalizado");
+si intentos == 5 entonces
+reporte("RECORRIDO COMPLETADO");
+fin
+
+reporte("ESTADO FINAL: " + estado);
+
+reporte("SISTEMA FINALIZADO");

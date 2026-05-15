@@ -2,94 +2,73 @@ class ObjectCodeGenerator:
 
     def __init__(self, quadruples):
         self.quadruples = quadruples
-        self.objectCode = []
+        self.code = []
 
     def generate(self):
 
         for q in self.quadruples:
 
             op = q.operator
-            a1 = q.arg1
-            a2 = q.arg2
-            res = q.result
+            arg1 = q.arg1
+            arg2 = q.arg2
+            result = q.result
 
-            # =========================
-            # ASIGNACIÓN
-            # =========================
             if op == "=":
-                self.objectCode.append(f"MOV {res}, {a1}")
+                self.code.append(f"MOV {result}, {arg1}")
 
-            # =========================
-            # ARITMÉTICA STACK
-            # =========================
             elif op == "+":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"LOAD {a2}")
-                self.objectCode.append("ADD")
-                self.objectCode.append(f"STORE {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"PUSH {arg2}")
+                self.code.append("ADD")
+                self.code.append(f"STORE {result}")
 
             elif op == "-":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"LOAD {a2}")
-                self.objectCode.append("SUB")
-                self.objectCode.append(f"STORE {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"PUSH {arg2}")
+                self.code.append("SUB")
+                self.code.append(f"STORE {result}")
 
-            # =========================
-            # COMPARACIONES
-            # =========================
             elif op == ">":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"PUSH {a2}")
-                self.objectCode.append("GT")
-                self.objectCode.append(f"STORE {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"PUSH {arg2}")
+                self.code.append("GT")
+                self.code.append(f"STORE {result}")
 
             elif op == "<":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"PUSH {a2}")
-                self.objectCode.append("LT")
-                self.objectCode.append(f"STORE {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"PUSH {arg2}")
+                self.code.append("LT")
+                self.code.append(f"STORE {result}")
 
             elif op == "==":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"PUSH {a2}")
-                self.objectCode.append("EQ")
-                self.objectCode.append(f"STORE {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"PUSH {arg2}")
+                self.code.append("EQ")
+                self.code.append(f"STORE {result}")
 
-            # =========================
-            # SALTOS
-            # =========================
+            elif op == "CONCAT":
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"LOAD {arg2}")
+                self.code.append("CONCAT")
+                self.code.append(f"STORE {result}")
+
             elif op == "JF":
-                self.objectCode.append(f"JMPF {res}")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append(f"JMPF {result}")
 
             elif op == "JMP":
-                self.objectCode.append(f"JMP {res}")
+                self.code.append(f"JMP {result}")
 
             elif op == "LABEL":
-                self.objectCode.append(f"{res}:")
+                self.code.append(f"{result}:")
 
-            # =========================
-            # CONCATENACIÓN
-            # =========================
-            elif op == "CONCAT":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append(f"LOAD {a2}")
-                self.objectCode.append("CONCAT")
-                self.objectCode.append(f"STORE {res}")
-
-            # =========================
-            # FUNCIONES
-            # =========================
             elif op == "ALERTA":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append("ALERTA")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append("ALERTA")
 
             elif op == "REPORTE":
-                self.objectCode.append(f"LOAD {a1}")
-                self.objectCode.append("REPORTE")
+                self.code.append(f"LOAD {arg1}")
+                self.code.append("REPORTE")
 
-        # =========================
-        # FIN PROGRAMA
-        # =========================
-        self.objectCode.append("HALT")
-
-        return self.objectCode
+        self.code.append("HALT")
+        return self.code

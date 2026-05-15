@@ -1,0 +1,34 @@
+MOV distancia, 120
+MOV viento, 85.5
+MOV zona, "NORTE"
+MOV alerta_activa, verdadero
+LOAD viento
+PUSH 70
+GT
+STORE t1
+LOAD t1
+JMPF L0
+LOAD "Tormenta detectada en "
+LOAD zona
+CONCAT
+STORE t2
+LOAD t2
+ALERTA
+L0:
+L1:
+LOAD distancia
+PUSH 0
+GT
+STORE t3
+LOAD t3
+JMPF L2
+LOAD distancia
+PUSH 30
+SUB
+STORE t4
+MOV distancia, t4
+JMP L1
+L2:
+LOAD "Proceso finalizado"
+REPORTE
+HALT

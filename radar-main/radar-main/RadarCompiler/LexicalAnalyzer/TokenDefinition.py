@@ -7,7 +7,11 @@ class Token:
         self.line = line
         self.column = column
 
-
     def __str__(self):
 
-        return f"{self.tokenType:<25} {self.lexeme}"
+        return (
+            f"{self.tokenType:<25} "
+            f"{self.lexeme:<20} "
+            f"LINEA:{self.line} "
+            f"COLUMNA:{self.column}"
+        )

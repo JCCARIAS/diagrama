@@ -4,194 +4,142 @@ from SemanticAnalyzer.SemanticErrorHandler import SemanticErrorHandler
 
 class SemanticAnalyzer:
 
-    def __init__(self, tokens):
-        self.tokens = tokens
-        self.current = 0
+    def __init__(self, tokens=None):
 
-        self.symbolTable = SymbolTable()
-        self.errorHandler = SemanticErrorHandler()
+        self.tokens = tokens if tokens else []
+        self.symbolTable = {}
+        self.errors = []
 
     # =========================
-    # MAIN
+    # DECLARAR VARIABLE
+    # =========================
+    def declareVariable(self, name, varType):
+
+        if name in self.symbolTable:
+            self.errors.append(
+                f"[SEMANTICO] Variable duplicada: {name}"
+            )
+            return
+
+        self.symbolTable[name] = varType
+
+    # =========================
+    # VALIDAR VARIABLE
+    # =========================
+    def validateVariable(self, name):
+
+        if name not in self.symbolTable:
+            self.errors.append(
+                f"[SEMANTICO] Variable no declarada: {name}"
+            )
+            return False
+
+        return True
+
+    # =========================
+    # VALIDAR ASIGNACION
+    # =========================
+    def validateAssignment(self, name, valueType):
+
+        if not self.validateVariable(name):
+            return
+
+        declaredType = self.symbolTable[name]
+
+        # permitir entero -> decimal
+        if declaredType == "decimal" and valueType == "entero":
+            return
+
+        if declaredType != valueType:
+            self.errors.append(
+                f"[SEMANTICO] Tipos incompatibles: "
+                f"{name} es {declaredType} "
+                f"y recibe {valueType}"
+            )
+
+    # =========================
+    # VALIDAR CONDICION
+    # =========================
+    def validateCondition(self, leftType, rightType):
+
+        numeric = ["entero", "decimal"]
+
+        # entero y decimal compatibles
+        if leftType in numeric and rightType in numeric:
+            return
+
+        if leftType != rightType:
+            self.errors.append(
+                f"[SEMANTICO] Comparacion invalida entre "
+                f"{leftType} y {rightType}"
+            )
+
+    # =========================
+    # OBTENER TIPO
+    # =========================
+    def getType(self, value):
+
+        if isinstance(value, bool):
+            return "booleano"
+
+        if isinstance(value, int):
+            return "entero"
+
+        if isinstance(value, float):
+            return "decimal"
+
+        if isinstance(value, str):
+
+            # cadenas
+            if value.startswith('"') and value.endswith('"'):
+                return "cadena"
+
+            # booleanos
+            if value == "verdadero" or value == "falso":
+                return "booleano"
+
+            # variable declarada
+            if value in self.symbolTable:
+                return self.symbolTable[value]
+
+            # decimal textual
+            try:
+                if "." in value:
+                    float(value)
+                    return "decimal"
+            except:
+                pass
+
+            # entero textual
+            try:
+                int(value)
+                return "entero"
+            except:
+                pass
+
+        return "desconocido"
+
+    # =========================
+    # ANALISIS GENERAL
     # =========================
     def analyze(self):
 
-        while self.current < len(self.tokens):
-
-            token = self.tokens[self.current]
-
-            if token.lexeme == "programa":
-                self.current += 1
-
-            elif token.tokenType == "TIPO":
-                self.processDeclaration()
-
-            elif token.tokenType == "IDENTIFICADOR":
-                self.processAssignment()
-
-            elif token.lexeme in ["alerta", "reporte"]:
-                self.processFunctionCall()
-
-            elif token.lexeme == "si":
-                self.processCondition()
-
-            else:
-                self.current += 1
-
-        return (
-            self.symbolTable.getAllSymbols(),
-            self.errorHandler.getErrors()
-        )
+        return self.symbolTable, self.errors
 
     # =========================
-    # DECLARATION
+    # ERRORES
     # =========================
-    def processDeclaration(self):
+    def hasErrors(self):
 
-        dataType = self.tokens[self.current].lexeme
-        self.current += 1
+        return len(self.errors) > 0
 
-        if self.current >= len(self.tokens):
-            return
+    def getErrors(self):
 
-        identifier = self.tokens[self.current]
-        variableName = identifier.lexeme
-
-        if self.symbolTable.symbolExists(variableName):
-            self.errorHandler.addError(
-                "SEMANTICO",
-                f"Variable '{variableName}' duplicada"
-            )
-        else:
-            self.symbolTable.addSymbol(variableName, dataType)
-
-        self.current += 1
-
-        if self.current < len(self.tokens):
-            self.current += 1
+        return self.errors
 
     # =========================
-    # ASSIGNMENT (MEJORADO)
+    # TABLA DE SIMBOLOS
     # =========================
-    def processAssignment(self):
+    def getSymbolTable(self):
 
-        variableName = self.tokens[self.current].lexeme
-
-        if not self.symbolTable.symbolExists(variableName):
-            self.errorHandler.addError(
-                "SEMANTICO",
-                f"Variable '{variableName}' no declarada"
-            )
-
-        expectedType = self.symbolTable.getType(variableName)
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            return
-
-        if self.tokens[self.current].tokenType != "OPERADOR_ASIGNACION":
-            self.errorHandler.addError("SEMANTICO", "Se esperaba '='")
-            return
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            return
-
-        valueToken = self.tokens[self.current]
-
-        # =========================
-        # EXPRESIONES BÁSICAS
-        # =========================
-        if valueToken.tokenType == "IDENTIFICADOR":
-            if not self.symbolTable.symbolExists(valueToken.lexeme):
-                self.errorHandler.addError(
-                    "SEMANTICO",
-                    f"Variable '{valueToken.lexeme}' no declarada"
-                )
-
-        # =========================
-        # VALIDACION TIPOS
-        # =========================
-        if expectedType == "entero" and valueToken.tokenType != "NUMERO_ENTERO":
-            self.errorHandler.addError("SEMANTICO", f"Se esperaba entero en '{variableName}'")
-
-        elif expectedType == "decimal" and valueToken.tokenType not in ["NUMERO_DECIMAL", "NUMERO_ENTERO"]:
-            self.errorHandler.addError("SEMANTICO", f"Se esperaba decimal en '{variableName}'")
-
-        elif expectedType == "cadena" and valueToken.tokenType != "CADENA_TEXTO":
-            self.errorHandler.addError("SEMANTICO", f"Se esperaba cadena en '{variableName}'")
-
-        elif expectedType == "booleano" and valueToken.tokenType != "BOOLEANO":
-            self.errorHandler.addError("SEMANTICO", f"Se esperaba booleano en '{variableName}'")
-
-        self.current += 1
-
-        if self.current < len(self.tokens):
-            self.current += 1
-
-    # =========================
-    # ALERTA / REPORTE
-    # =========================
-    def processFunctionCall(self):
-
-        func = self.tokens[self.current].lexeme
-        self.current += 1
-
-        if self.current < len(self.tokens):
-            self.current += 1  # (
-
-        if self.current >= len(self.tokens):
-            return
-
-        param = self.tokens[self.current]
-
-        if param.tokenType != "CADENA_TEXTO":
-            self.errorHandler.addError(
-                "SEMANTICO",
-                f"{func} solo acepta cadenas"
-            )
-
-        self.current += 1
-
-        if self.current < len(self.tokens):
-            self.current += 1  # )
-
-        if self.current < len(self.tokens):
-            self.current += 1  # ;
-
-    # =========================
-    # CONDICION SI
-    # =========================
-    def processCondition(self):
-
-        self.current += 1  # si
-
-        if self.current >= len(self.tokens):
-            return
-
-        left = self.tokens[self.current]
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            return
-
-        operator = self.tokens[self.current]
-
-        self.current += 1
-
-        if self.current >= len(self.tokens):
-            return
-
-        right = self.tokens[self.current]
-
-        # validación básica de condición
-        if operator.tokenType != "OPERADOR_RELACIONAL":
-            self.errorHandler.addError(
-                "SEMANTICO",
-                "Condición inválida en 'si'"
-            )
-
-        self.current += 1
+        return self.symbolTable

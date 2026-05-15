@@ -5,67 +5,156 @@ from IntermediateCodeGenerator.TemporaryManager import TemporaryManager
 class IntermediateCodeGenerator:
 
     def __init__(self, tokens):
+
         self.tokens = tokens
         self.current = 0
+
         self.quadruples = []
+
         self.tempManager = TemporaryManager()
+
         self.labelCount = 0
 
-    # =========================
-    # MAIN
-    # =========================
+    # =========================================
+    # GENERATE
+    # =========================================
     def generate(self):
 
         while self.current < len(self.tokens):
 
             token = self.tokens[self.current]
 
-            if token.tokenType == "IDENTIFICADOR":
+            # =========================================
+            # ASIGNACIONES
+            # =========================================
+            if self.isAssignment():
                 self.processAssignment()
+                continue
 
+            # =========================================
+            # IF
+            # =========================================
             elif token.lexeme == "si":
                 self.processIf()
+                continue
 
+            # =========================================
+            # WHILE
+            # =========================================
             elif token.lexeme == "mientras":
                 self.processWhile()
+                continue
 
-            else:
-                self.current += 1
+            # =========================================
+            # ALERTA
+            # =========================================
+            elif token.lexeme == "alerta":
+                self.processAlert()
+                continue
+
+            # =========================================
+            # REPORTE
+            # =========================================
+            elif token.lexeme == "reporte":
+                self.processReport()
+                continue
+
+            self.current += 1
 
         return self.quadruples
 
-    # =========================
-    # ASSIGNMENT
-    # =========================
+    # =========================================
+    # DETECTAR ASIGNACIÓN
+    # =========================================
+    def isAssignment(self):
+
+        return (
+            self.current + 1 < len(self.tokens)
+            and self.tokens[self.current].tokenType == "IDENTIFICADOR"
+            and self.tokens[self.current + 1].lexeme == "="
+        )
+
+    # =========================================
+    # NUEVA LABEL
+    # =========================================
+    def newLabel(self):
+
+        label = f"L{self.labelCount}"
+        self.labelCount += 1
+
+        return label
+
+    # =========================================
+    # ASIGNACIÓN
+    # =========================================
     def processAssignment(self):
 
         left = self.tokens[self.current].lexeme
-        self.current += 1
 
-        if self.current >= len(self.tokens):
-            return
+        # saltar id =
+        self.current += 2
 
-        self.current += 1  # =
+        first = self.tokens[self.current]
 
-        right = self.tokens[self.current].lexeme
+        # =========================================
+        # OPERACIÓN
+        # =========================================
+        if (
+            self.current + 2 < len(self.tokens)
+            and self.tokens[self.current + 1].tokenType == "OPERADOR_ARITMETICO"
+        ):
 
-        # cuádruplo directo (básico)
-        quad = Quadruple("=", right, "-", left)
-        self.quadruples.append(quad)
+            operator = self.tokens[self.current + 1].lexeme
+            second = self.tokens[self.current + 2]
 
-        self.current += 1
+            temp = self.tempManager.generateTemporary()
 
-    # =========================
+            self.quadruples.append(
+                Quadruple(
+                    operator,
+                    first.lexeme,
+                    second.lexeme,
+                    temp
+                )
+            )
+
+            self.quadruples.append(
+                Quadruple(
+                    "=",
+                    temp,
+                    "-",
+                    left
+                )
+            )
+
+            self.current += 3
+
+        else:
+
+            self.quadruples.append(
+                Quadruple(
+                    "=",
+                    first.lexeme,
+                    "-",
+                    left
+                )
+            )
+
+            self.current += 1
+
+        self.skipSemicolon()
+
+    # =========================================
     # IF
-    # =========================
+    # =========================================
     def processIf(self):
 
-        self.current += 1  # si
+        self.current += 1
 
         left = self.tokens[self.current].lexeme
         self.current += 1
 
-        op = self.tokens[self.current].lexeme
+        operator = self.tokens[self.current].lexeme
         self.current += 1
 
         right = self.tokens[self.current].lexeme
@@ -74,44 +163,83 @@ class IntermediateCodeGenerator:
         temp = self.tempManager.generateTemporary()
 
         self.quadruples.append(
-            Quadruple(op, left, right, temp)
+            Quadruple(
+                operator,
+                left,
+                right,
+                temp
+            )
         )
 
-        labelFalse = self.newLabel()
+        falseLabel = self.newLabel()
 
         self.quadruples.append(
-            Quadruple("JF", temp, "-", labelFalse)
+            Quadruple(
+                "JF",
+                temp,
+                "-",
+                falseLabel
+            )
         )
 
-        # entonces
+        # saltar entonces
         self.current += 1
 
-        # (aquí iría bloque real en versión completa)
+        # =========================================
+        # BLOQUE
+        # =========================================
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].lexeme != "fin"
+        ):
+
+            if self.tokens[self.current].lexeme == "alerta":
+                self.processAlert()
+                continue
+
+            if self.tokens[self.current].lexeme == "reporte":
+                self.processReport()
+                continue
+
+            self.current += 1
 
         self.quadruples.append(
-            Quadruple("LABEL", "-", "-", labelFalse)
+            Quadruple(
+                "LABEL",
+                "-",
+                "-",
+                falseLabel
+            )
         )
 
-        self.current += 1  # fin
+        # saltar fin
+        self.current += 1
 
-    # =========================
-    # WHILE (OBLIGATORIO)
-    # =========================
+        self.skipSemicolon()
+
+    # =========================================
+    # WHILE
+    # =========================================
     def processWhile(self):
-
-        self.current += 1  # mientras
 
         startLabel = self.newLabel()
         endLabel = self.newLabel()
 
         self.quadruples.append(
-            Quadruple("LABEL", "-", "-", startLabel)
+            Quadruple(
+                "LABEL",
+                "-",
+                "-",
+                startLabel
+            )
         )
+
+        self.current += 1
 
         left = self.tokens[self.current].lexeme
         self.current += 1
 
-        op = self.tokens[self.current].lexeme
+        operator = self.tokens[self.current].lexeme
         self.current += 1
 
         right = self.tokens[self.current].lexeme
@@ -120,28 +248,160 @@ class IntermediateCodeGenerator:
         temp = self.tempManager.generateTemporary()
 
         self.quadruples.append(
-            Quadruple(op, left, right, temp)
+            Quadruple(
+                operator,
+                left,
+                right,
+                temp
+            )
         )
 
         self.quadruples.append(
-            Quadruple("JF", temp, "-", endLabel)
+            Quadruple(
+                "JF",
+                temp,
+                "-",
+                endLabel
+            )
         )
 
-        # saltar cuerpo (simplificado)
+        # saltar hacer
         self.current += 1
 
+        # =========================================
+        # BLOQUE WHILE
+        # =========================================
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].lexeme != "fin"
+        ):
+
+            if self.isAssignment():
+                self.processAssignment()
+                continue
+
+            self.current += 1
+
         self.quadruples.append(
-            Quadruple("JMP", "-", "-", startLabel)
+            Quadruple(
+                "JMP",
+                "-",
+                "-",
+                startLabel
+            )
         )
 
         self.quadruples.append(
-            Quadruple("LABEL", "-", "-", endLabel)
+            Quadruple(
+                "LABEL",
+                "-",
+                "-",
+                endLabel
+            )
         )
 
-    # =========================
-    # LABELS
-    # =========================
-    def newLabel(self):
-        label = f"L{self.labelCount}"
-        self.labelCount += 1
-        return label
+        # saltar fin
+        self.current += 1
+
+        self.skipSemicolon()
+
+    # =========================================
+    # ALERTA
+    # =========================================
+    def processAlert(self):
+
+        # alerta (
+        self.current += 2
+
+        first = self.tokens[self.current]
+
+        # =========================================
+        # CONCAT
+        # =========================================
+        if (
+            self.current + 2 < len(self.tokens)
+            and self.tokens[self.current + 1].lexeme == "+"
+        ):
+
+            second = self.tokens[self.current + 2]
+
+            temp = self.tempManager.generateTemporary()
+
+            self.quadruples.append(
+                Quadruple(
+                    "CONCAT",
+                    first.lexeme,
+                    second.lexeme,
+                    temp
+                )
+            )
+
+            self.quadruples.append(
+                Quadruple(
+                    "ALERTA",
+                    temp,
+                    "-",
+                    "-"
+                )
+            )
+
+            self.current += 3
+
+        else:
+
+            self.quadruples.append(
+                Quadruple(
+                    "ALERTA",
+                    first.lexeme,
+                    "-",
+                    "-"
+                )
+            )
+
+            self.current += 1
+
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].tokenType != "PUNTO_Y_COMA"
+        ):
+            self.current += 1
+
+        self.skipSemicolon()
+
+    # =========================================
+    # REPORTE
+    # =========================================
+    def processReport(self):
+
+        # reporte (
+        self.current += 2
+
+        value = self.tokens[self.current]
+
+        self.quadruples.append(
+            Quadruple(
+                "REPORTE",
+                value.lexeme,
+                "-",
+                "-"
+            )
+        )
+
+        while (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].tokenType != "PUNTO_Y_COMA"
+        ):
+            self.current += 1
+
+        self.skipSemicolon()
+
+    # =========================================
+    # ;
+    # =========================================
+    def skipSemicolon(self):
+
+        if (
+            self.current < len(self.tokens)
+            and self.tokens[self.current].tokenType == "PUNTO_Y_COMA"
+        ):
+            self.current += 1
